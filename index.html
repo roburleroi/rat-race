@@ -2,12 +2,276 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Rat Race 2048</title>
-<style>html,body{height:100%;margin:0}body{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b0910;color:#ffd860;font-family:monospace}p{color:#f4f1e6}</style>
+<meta name="claude:search" content="Run and gun en pixel art dans le métro de Paris après la guerre. On court, on saute et on tire de Saint-Mandé à Nation contre des babouins, des gardes et le Préfet. Jouable au clavier et au tactile.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0b0910;color:#f4f1e6;font-family:Silkscreen,monospace;touch-action:none;overscroll-behavior:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+body.portrait #wrap{align-items:flex-start;padding-top:calc(env(safe-area-inset-top) + 44px)}
+#game{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+@supports (image-rendering:pixelated){#game{image-rendering:pixelated}}
+#safeprobe{position:fixed;left:0;top:0;width:0;height:0;padding-left:env(safe-area-inset-left);visibility:hidden}
+.top{position:fixed;z-index:6;top:calc(env(safe-area-inset-top) + 6px);right:calc(env(safe-area-inset-right) + 8px);display:flex;gap:8px}
+.top button{width:36px;height:32px;background:#0b0910aa;color:#f4f1e6;border:2px solid #f4f1e655;font:12px Silkscreen,monospace;border-radius:6px}
+#mute.off{text-decoration:line-through;opacity:.55}
+#touch{display:none}
+body.touch.playing #touch{display:block}
+body.scene #touch{visibility:hidden}
+#stickzone{position:fixed;z-index:3;left:0;bottom:0;width:46%;height:62%;touch-action:none}
+#stick{position:absolute;left:calc(env(safe-area-inset-left) + 22px);bottom:calc(env(safe-area-inset-bottom) + 18px);width:116px;height:116px;border-radius:50%;border:2px solid #f4f1e644;background:#f4f1e60d;pointer-events:none}
+#stick.on{border-color:#f4f1e688}
+#knob{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:#f4f1e655}
+#aimzone{position:fixed;z-index:3;right:0;bottom:0;width:46%;height:52%;touch-action:none}
+#aimstick{position:absolute;right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + 18px);width:116px;height:116px;border-radius:50%;border:2px solid #ffd86066;background:#ffd8600d;pointer-events:none}
+#aimstick.on{border-color:#ffd860cc}
+#aimknob{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:#ffd86066}
+#aimstick span{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:10px}
+#aimstick.on span{display:none}
+#buttons{position:fixed;z-index:4;right:calc(env(safe-area-inset-right) + 8px);bottom:calc(env(safe-area-inset-bottom) + 144px);width:202px;height:74px;touch-action:none}
+#buttons div{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;border:2px solid #f4f1e655;background:#0b091088;pointer-events:none}
+#buttons div.on{background:#f4f1e655;color:#0b0910}
+#bjump{width:66px;height:66px;right:4px;bottom:0}
+#bbomb{width:56px;height:56px;right:86px;bottom:4px;border-color:#a8d88099!important}
+body.essai #winrank,body.essai #winwalk{display:none}
+.two{display:flex;gap:10px}
+.maps button{white-space:nowrap;padding-left:9px;padding-right:9px}
+.snd button{white-space:nowrap;min-height:38px}
+@media (max-width:380px),(max-height:430px) and (orientation:landscape){.screen .tpanel .lvl button{font-size:10px;padding:7px 6px;min-height:34px}}
+@media (max-height:430px) and (orientation:landscape){.tpanel{gap:6px;overflow:auto;justify-content:safe center}.tpanel>p:not(#record):not(.sub){display:none}.tpanel .sub{margin:-4px 0 0;font-size:10px}.tpanel .go{min-height:44px}.tpanel .go button{padding:9px 28px}.tpanel h1{margin-right:34px}.ctl{gap:3px 8px}}
+.screen .snd button[aria-pressed=false]{color:#a09aac;border-style:dashed}
+#sound,#soundmore{margin:0;font-size:11px;color:#8fd08a}
+#sound.bad{color:#ff8a70}
+#soundmore{color:#a09aac;font-size:10px}
+#soundmore:empty{display:none}
+#goal{margin:0;color:#ffd860;font-size:13px}
+#brief{position:fixed;inset:0;z-index:6;background:#0b0910;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
+#brief canvas{image-rendering:pixelated}
+#brief button{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));min-width:88px;min-height:44px;font:400 12px Silkscreen,monospace;color:#f4f1e6;background:#0b0910cc;border:2px solid #f4f1e633;border-radius:5px}
+#bbomb.red{border-color:#ff6a50cc!important;color:#ffb0a0;font-size:9px}
+#buttons #breload{width:48px;height:48px;right:154px;bottom:8px;font-size:22px;border-color:#ffd86099}
+body.portrait #stickzone{width:50%;height:40%}
+body.portrait #aimzone{width:50%;height:30%}
+body.portrait #stick{left:24px;bottom:calc(env(safe-area-inset-bottom) + 70px);width:136px;height:136px}
+body.portrait #knob{left:44px;top:44px}
+body.portrait #aimstick{right:24px;bottom:calc(env(safe-area-inset-bottom) + 70px);width:136px;height:136px}
+body.portrait #aimknob{left:44px;top:44px}
+body.portrait #buttons{right:14px;bottom:calc(env(safe-area-inset-bottom) + 226px);width:234px;height:86px}
+body.portrait #bjump{width:80px;height:80px}
+body.portrait #bbomb{width:66px;height:66px;right:100px}
+body.portrait #buttons #breload{width:54px;height:54px;right:180px;bottom:10px}
+body:not(.portrait) #buttons{right:calc(env(safe-area-inset-right) + 146px);bottom:calc(env(safe-area-inset-bottom) + 6px);width:142px;height:70px}
+body:not(.portrait) #bjump{width:64px;height:64px;right:2px;bottom:2px}
+body:not(.portrait) #bbomb{width:56px;height:56px;right:76px;bottom:2px}
+body:not(.portrait) #breload{display:none!important}
+body.playing.mouse{cursor:none}
+.screen{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b0910b8;text-align:center;padding:16px}
+.screen[hidden]{display:none}
+#title.locked{cursor:pointer}
+#title.locked button,#title:not(.locked) .start{display:none}
+#title{flex-direction:row;align-items:stretch;justify-content:center;gap:0;padding:0;background:#0b0910}
+#title[hidden]{display:none}
+.tart{position:relative;flex:1 1 0;min-width:0;min-height:0;overflow:hidden}
+#art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.tart::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b0910 0,transparent 8%,transparent 82%,#0b0910 100%),linear-gradient(#0b0910 0,transparent 6%,transparent 90%,#0b0910 100%)}
+.tpanel{flex:0 0 clamp(300px,42%,480px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2.4vh,22px);padding:8px calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 8px) 8px;overflow:hidden}
+.tpanel h1{font-size:clamp(24px,3.5vw,44px);font-weight:400;white-space:nowrap}
+@media (max-height:430px) and (orientation:landscape){.tpanel h1{font-size:clamp(22px,3.2vw,44px)}}
+
+.tpanel>p{font-size:clamp(12px,1.3vw,17px)}
+.tpanel .go{min-height:50px;display:flex;align-items:center}
+.ctl{display:grid;grid-template-columns:auto auto;gap:6px 10px;align-items:center;text-align:left;font-size:clamp(10px,1.05vw,14px);color:#b8b0c4;line-height:1.4}
+.ctl>span:nth-child(odd){display:flex;gap:3px;justify-content:flex-end}
+.ctl kbd{font:.9em Silkscreen,monospace;color:#f4f1e6;border:2px solid #f4f1e655;border-bottom-width:4px;border-radius:4px;padding:1px 5px}
+.ctl.taps kbd{border-width:2px;border-radius:12px;padding:3px 6px}
+.pad{display:block;width:22px;height:22px;border-radius:50%;border:2px solid #f4f1e666;background:radial-gradient(circle,#f4f1e699 0 5px,transparent 6px)}
+.pad.or{border-color:#ffd860aa;background:radial-gradient(circle,#ffd860cc 0 5px,transparent 6px)}
+body.portrait #title{flex-direction:column}
+body.portrait .tart{flex:1 1 0}
+body.portrait .tart::after{background:linear-gradient(#0b0910 0,transparent 9%,transparent 84%,#0b0910 100%)}
+body.portrait .tpanel{flex:0 0 auto;gap:clamp(8px,1.8vh,18px);padding:4px 14px calc(env(safe-area-inset-bottom) + 18px)}
+body.portrait .tpanel h1{font-size:clamp(26px,8vw,44px)}
+.start{color:#ffd860;font-size:14px;padding:12px 0;animation:blink 1.1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+body:not(.playing) #pausebtn{display:none}
+h1{font-size:clamp(30px,9vmin,64px);color:#ffd860;text-shadow:4px 4px 0 #7c2f34;line-height:1}
+h2{font-size:24px;color:#ffd860}
+p{font-size:12px;line-height:1.7}
+.dim{color:#b8b0c4;font-size:10px}
+.screen button{font:700 16px Silkscreen,monospace;padding:12px 30px;background:#ffd860;color:#1a1210;border:0;border-bottom:4px solid #a87820;border-radius:6px}
+.screen button.ghost{background:none;color:#f4f1e6;border:2px solid #f4f1e666;font-size:12px;padding:8px 18px}
+body.touch .keys{display:none}
+body:not(.touch) .taps{display:none}
+body.touch .ctl.keys,body:not(.touch) .ctl.taps{display:none}
+  .sub{color:#e8e6de;letter-spacing:.3em;margin:-4px 0 8px}
+  .lvl{display:flex;gap:6px}
+  .screen .lvl button{font:400 11px Silkscreen,monospace;padding:9px 11px;background:none;color:#b8b0c4;border:2px solid #f4f1e633;border-radius:5px}
+  .screen .lvl button[aria-pressed=true]{color:#ffd860;border-color:#ffd860}
+  #title.locked .lvl,#title.locked #record{visibility:hidden}
+  #record{font-size:10px;color:#ffd860;margin-top:-6px;min-height:12px}
+  #book{display:flex;flex-direction:column;gap:3px;text-align:left;font-size:10px;color:#2a2a24;background:#efe6c8;border-left:8px solid #4c8a5c;padding:8px 14px 8px 10px}
+  #book[hidden]{display:none}
+  #winstats{display:grid;grid-template-columns:auto auto;gap:4px 22px;text-align:left;font-size:12px}
+  #winstats span:nth-child(even){text-align:right;color:#ffd860}
+  #winlevel{color:#b8b0c4;font-size:10px}
+  @media (max-height:430px){#win,#pause{gap:7px}#win #winrank{font-size:44px;margin:0}#win #winstats{gap:1px 22px;font-size:11px}#pause .dim{display:none}}
+  #win{background:#0b0910e6}
+  #winrank{font-size:72px;line-height:1;margin:6px 0;color:#ffd860;text-shadow:0 4px 0 #7a2226}
+/* menus animés (ajouté par patch.py) */
+@keyframes a-rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes a-pop{0%{opacity:0;transform:scale(.6)}70%{transform:scale(1.07)}}
+@keyframes a-stamp{0%{opacity:0;transform:scale(4) rotate(-24deg)}62%{opacity:1;transform:scale(.88) rotate(-7deg)}80%{transform:scale(1.06) rotate(-7deg)}100%{transform:rotate(-7deg)}}
+@keyframes a-lamp{0%,91%,94%,97%,100%{opacity:1}92.5%{opacity:.55}95.5%{opacity:.75}}
+@keyframes a-press{50%{box-shadow:0 0 0 7px #ffd86000}0%{box-shadow:0 0 0 0 #ffd860aa}}
+@keyframes a-flood{from{transform:translateY(100%)}}
+@keyframes a-wave{to{background-position-x:64px}}
+@keyframes a-line{from{transform:scaleX(0)}}
+#title:not(.locked) .tpanel>*{animation:a-rise .45s steps(8) both}
+#title:not(.locked) .tpanel>:nth-child(2){animation-delay:.08s}#title:not(.locked) .tpanel>:nth-child(3){animation-delay:.16s}#title:not(.locked) .tpanel>:nth-child(4){animation-delay:.24s}#title:not(.locked) .tpanel>:nth-child(n+5){animation-delay:.34s}
+#title .tpanel h1{animation:a-lamp 6s steps(1) infinite!important}
+.screen button{transition:transform .08s steps(3),filter .1s;position:relative}
+.screen .lvl button[aria-pressed=true]{animation:a-pop .25s steps(5)}
+#book:not([hidden]) span{animation:a-rise .25s steps(5) .15s both}
+.screen button[data-go]{animation:a-press 1.7s steps(12) infinite}
+.screen button:hover{filter:brightness(1.12);transform:translateY(-2px)}
+.screen button:active{transform:translateY(3px);border-bottom-width:1px;margin-bottom:3px}
+#pause:not([hidden])>*{animation:a-rise .22s steps(5) both}#pause:not([hidden])>:nth-child(2){animation-delay:.05s}#pause:not([hidden])>:nth-child(3){animation-delay:.1s}#pause:not([hidden])>:nth-child(n+4){animation-delay:.16s}
+#pause h2{position:relative;padding-bottom:10px}#pause h2::after{content:"";position:absolute;left:-30px;right:-30px;bottom:0;height:3px;background:#ffd860;animation:a-line .35s steps(8) .1s both}
+#over{overflow:hidden}
+#over::before{content:"";position:absolute;inset:34% 0 -10px;z-index:-1;background:linear-gradient(#ff9a7a 0 3px,#7a2226 3px 9px,transparent 9px),linear-gradient(#3a1016d9,#12050af2);background-size:64px 100%,100% 100%;-webkit-mask:conic-gradient(from 135deg at 50% 0,#000 25%,#000 0) 0 0/32px 100%;animation:a-flood 1.5s steps(24) both}
+#overtime{color:#ffd860;font-size:13px;margin:0}#over.late h2{color:#ff5a48}
+#over h2{animation:a-pop .5s steps(8) .25s both}#over button[data-go]{animation:a-rise .3s steps(6) .7s both,a-press 1.7s steps(12) 1.2s infinite}
+#win:not([hidden]) h2{animation:a-rise .3s steps(6) both}#win:not([hidden]) #winrank{animation:a-stamp .42s cubic-bezier(.3,0,.7,1) 1.25s both}
+#win:not([hidden]) #winwalk{animation:a-rise .4s steps(6) 1.9s both}#win:not([hidden]) button[data-go]{animation:a-rise .3s steps(6) 2.2s both,a-press 1.7s steps(12) 2.6s infinite}
+#buttons>div{transition:transform .07s steps(2)}#buttons>div:active,#buttons>div.on{transform:scale(.9)}
+@media (prefers-reduced-motion:reduce){.screen *,.screen::before,.screen *::after{animation:none!important;transition:none!important}}
+/* fin menus animés */
+body.playing .top{right:calc(env(safe-area-inset-right) + 13.5vh)}
+
+/* plaques, touches et panneaux PixelLab (img/ui) */
+.screen button,.screen .lvl button,.top button{border-style:solid;border-width:8px 14px;border-image:url(img/ui/bouton.png) 7 9 fill/14px 18px stretch;background:none;border-radius:0;color:#f4f1e6;text-shadow:2px 2px 0 #0b0910;image-rendering:pixelated;padding:6px 14px;min-height:44px}
+.screen button[data-go],.screen .lvl button[aria-pressed=true],.screen button:hover,.screen button.ghost:hover,.top button:hover{border-image-source:url(img/ui/bouton_on.png);background:none;color:#fff6d8}
+.screen button,.screen button:hover{box-shadow:none!important}
+.screen button.ghost{border:solid;border-width:8px 14px;border-image:url(img/ui/bouton.png) 7 9 fill/14px 18px stretch;padding:6px 12px}
+.screen .lvl button{padding:4px 5px;min-height:38px}
+.screen .snd button[aria-pressed=false]{filter:grayscale(1) brightness(.7)}
+.top button{width:46px;height:38px;min-height:0;padding:0;border-width:4px;border-image-width:10px 12px}
+.ctl kbd{border:5px solid;border-image:url(img/ui/touche.png) 5 5 8 5 fill/7px 7px 11px 7px stretch;border-radius:0;padding:2px 6px 5px;image-rendering:pixelated;line-height:1.5}
+#brief button{border:solid;border-width:8px 14px;border-image:url(img/ui/bouton.png) 7 9 fill/14px 18px stretch;background:none;border-radius:0;text-shadow:2px 2px 0 #0b0910}
+#brief button:hover{border-image-source:url(img/ui/bouton_on.png)}
+#pause,#win{isolation:isolate}
+#pause::before,#win::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;transform:translate(-50%,-50%);width:min(780px,96vw);height:min(690px,92vh);box-sizing:border-box;border:44px solid;border-image:url(img/ui/panneau.png) 22/44px round;background:url(img/ui/panneau_fond.png) center/100% 100% padding-box;image-rendering:pixelated;filter:brightness(.5)}
+</style>
 </head>
 <body>
-<h1>RAT RACE 2048</h1>
-<p>Le jeu arrive bientôt.</p>
+<div id="wrap"><canvas id="game"></canvas></div>
+<div id="safeprobe"></div>
+<div class="top"><button id="mute" aria-label="Son">♪</button><button id="pausebtn" aria-label="Pause">II</button></div>
+
+<div id="touch">
+  <div id="stickzone"><div id="stick"><div id="knob"></div></div></div>
+  <div id="aimzone"><div id="aimstick"><div id="aimknob"></div><span>TIR</span></div></div>
+  <div id="buttons">
+    <div id="bjump" data-a="jump">SAUT</div>
+    <div id="bbomb" data-a="bomb">GREN.</div>
+    <div id="breload" data-a="reload" aria-label="Recharger">↻</div>
+  </div>
+</div>
+
+<div id="title" class="screen locked" hidden>
+  <div class="tart"><canvas id="art" width="284" height="192" aria-label="Vincent, de dos, face au tunnel, des rats autour de lui"></canvas></div>
+  <div class="tpanel">
+    <h1>RAT RACE 2048</h1>
+    <p class="sub">LA MORSURE</p>
+    <p>Il te reste 24 heures.</p>
+    <div class="go">
+      <button data-go>JOUER</button>
+      <p class="start"><span class="keys">CLIQUE</span><span class="taps">TOUCHE L'ÉCRAN</span></p>
+    </div>
+    <div class="lvl maps"><button data-map="1" aria-label="Niveau 1">NIV. 1</button><button data-map="2" aria-label="Niveau 2">2</button><button data-map="3" aria-label="Niveau 3">3</button><button data-map="4" aria-label="Niveau 4">4</button><button data-map="5" aria-label="Niveau 5">5</button><button data-map="9">ESSAI OMBRE</button></div>
+    <div class="lvl"><button data-level="facile">FACILE</button><button data-level="normal">NORMAL</button><button data-level="dur">DUR</button><button data-level="cote" hidden>RAGE</button></div>
+    <div class="lvl snd"><button data-son="musique"></button><button data-son="bruitages"></button></div>
+    <p id="record"></p>
+    <div class="ctl keys">
+      <span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd></span><span>bouger, grimper</span>
+      <span><kbd>ESPACE</kbd></span><span>sauter</span>
+      <span><kbd>MAJ</kbd></span><span>roulade</span>
+      <span><kbd>SOURIS</kbd></span><span>viser, tirer<br>clic droit : grenade</span>
+      <span><kbd>R</kbd></span><span>recharger</span>
+    </div>
+    <div class="ctl taps">
+      <span><i class="pad"></i></span><span>bouger, sauter, grimper<br>petit coup en bas : roulade</span>
+      <span><i class="pad or"></i></span><span>viser et tirer</span>
+      <span><kbd>SAUT</kbd><kbd id="kbomb">GREN.</kbd></span><span>actions</span>
+    </div>
+  </div>
+</div>
+<div id="pause" class="screen" hidden>
+  <h2>PAUSE</h2>
+  <p id="goal"></p>
+  <canvas id="dial" width="132" height="132" hidden style="width:88px;height:88px"></canvas>
+  <div id="book" hidden></div>
+  <button data-go>REPRENDRE</button>
+  <div class="two"><button id="restart" class="ghost">RECOMMENCER</button><button data-home class="ghost">ACCUEIL</button></div>
+  <div class="lvl snd"><button data-son="musique"></button><button data-son="bruitages"></button></div>
+  <p id="sound"></p><p id="soundmore"></p>
+  <p class="dim keys">Souris : viser et tirer · clic droit : grenade<br>ZQSD ou flèches · Espace : sauter · Maj : roulade · R : recharger<br>Pierre qui brille : tire, la clé la renvoie</p>
+  <p class="dim taps">Gauche : bouger, haut pour sauter, petit coup en bas pour rouler<br>Pierre qui brille : tire, la clé la renvoie</p>
+</div>
+<div id="over" class="screen" hidden>
+  <h2 id="overname">LA FIÈVRE MONTE.</h2>
+  <p id="overtime"></p>
+  <button data-go id="overgo">CONTINUER</button>
+</div>
+<div id="win" class="screen" hidden>
+  <h2 id="winname">LA PORTE EST FERMÉE.</h2>
+  <p id="winrank" aria-label="Rang"></p>
+  <p id="winlevel"></p>
+  <div id="winstats"></div>
+  <p id="winwalk"></p>
+  <button data-go id="wingo">REJOUER</button>
+  <button data-home class="ghost">ACCUEIL</button>
+</div>
+<p id="loading" style="position:fixed;left:0;right:0;top:45%;text-align:center">…</p>
+
+<script src="atlas.js"></script>
+<script src="sons.js"></script>
+<script src="banque.js"></script>
+<script src="audio.js"></script>
+<script src="bg.js"></script>
+<script src="level.js"></script>
+<script src="level2.js"></script>
+<script src="level3.js"></script>
+<script src="level4.js"></script>
+<script src="level5.js"></script>
+<script src="essai.js"></script>
+<script src="ombre.js"></script>
+<script src="niv2.js"></script>
+<script src="vue2.js"></script>
+<script src="kit.js"></script>
+<script src="decor.js"></script>
+<script src="plateformes.js"></script>
+<script src="objets.js"></script>
+<script src="acte2.js"></script>
+<script src="grue.js"></script>
+<script src="betes.js"></script>
+<script src="boss3.js"></script>
+<script src="niv3.js"></script>
+<script src="betes4.js"></script>
+<script src="boss4.js"></script>
+<script src="niv4.js"></script>
+<script src="betes5.js"></script>
+<script src="boss5.js"></script>
+<script src="niv5.js"></script>
+<script src="title.js"></script>
+<script src="intro.js"></script>
+<script src="ouverture.js"></script>
+<script src="anim2.js"></script>
+<script src="mal.js"></script>
+<script src="anim.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
